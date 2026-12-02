@@ -541,7 +541,9 @@ private fun SettingsPanel(
         OutlinedButton(onClick = onPermissions, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.legal_app_permissions))
         }
-        Text(stringResource(R.string.release_notice), style = MaterialTheme.typography.bodySmall)
+        if (BuildConfig.DEBUG) {
+            Text(stringResource(R.string.release_notice), style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 

@@ -38,8 +38,8 @@ class MagnetometerEngine(
     val available: Boolean get() = sensor != null
     private val mutableMonitoring = MutableStateFlow(false)
     val monitoring: StateFlow<Boolean> = mutableMonitoring
-    private var foreground = false
-    private var background = false
+    @Volatile private var foreground = false
+    @Volatile private var background = false
     private var registered = false
     private var lastSaveElapsed = 0L
     private var lastAlertElapsed = 0L
