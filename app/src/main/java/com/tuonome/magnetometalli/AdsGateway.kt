@@ -16,6 +16,7 @@ import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.rewarded.RewardItem
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +26,8 @@ class AdsGateway(private val activity: Activity, private val settings: SettingsS
     private val consent = UserMessagingPlatform.getConsentInformation(activity)
     private val mutableReady = MutableStateFlow(false)
     val ready: StateFlow<Boolean> = mutableReady
+    private val mutablePrivacyOptionsRequired = MutableStateFlow(false)
+    val privacyOptionsRequired: StateFlow<Boolean> = mutablePrivacyOptionsRequired
     private val mutableMessage = MutableStateFlow("")
     val message: StateFlow<String> = mutableMessage
     private var initialized = false
@@ -46,6 +49,8 @@ class AdsGateway(private val activity: Activity, private val settings: SettingsS
     }
 
     private fun refreshStatus() {
+        mutablePrivacyOptionsRequired.value =
+            consent.privacyOptionsRequirementStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
         mutableReady.value = consent.canRequestAds()
         if (mutableReady.value && !initialized) {
             initialized = true
@@ -54,6 +59,7 @@ class AdsGateway(private val activity: Activity, private val settings: SettingsS
     }
 
     fun showPrivacyOptions() {
+        if (!mutablePrivacyOptionsRequired.value) return
         UserMessagingPlatform.showPrivacyOptionsForm(activity) { error ->
             if (error != null) mutableMessage.value = error.message
             refreshStatus()

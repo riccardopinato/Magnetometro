@@ -15,6 +15,9 @@ android {
         manifestPlaceholders["admobAppId"] = providers.gradleProperty("ADMOB_APP_ID")
             .orElse("ca-app-pub-3940256099942544~3347511713").get()
         buildConfigField("String", "ADMOB_BANNER_ID", "\""+providers.gradleProperty("ADMOB_BANNER_ID").orElse("ca-app-pub-3940256099942544/6300978111").get()+"\"")
+        buildConfigField("String", "PRIVACY_CONTROLLER_NAME", "\\\""+providers.gradleProperty("PRIVACY_CONTROLLER_NAME").orElse("").get()+"\\\"")
+        buildConfigField("String", "PRIVACY_CONTACT_EMAIL", "\\\""+providers.gradleProperty("PRIVACY_CONTACT_EMAIL").orElse("").get()+"\\\"")
+        buildConfigField("String", "PRIVACY_POLICY_URL", "\\\""+providers.gradleProperty("PRIVACY_POLICY_URL").orElse("").get()+"\\\"")
         buildConfigField("String", "ADMOB_REWARDED_ID", "\""+providers.gradleProperty("ADMOB_REWARDED_ID").orElse("ca-app-pub-3940256099942544/5224354917").get()+"\"")
     }
     buildTypes {
@@ -58,6 +61,15 @@ val verifyProductionConfig = tasks.register("verifyProductionConfig") {
             check(!value.isNullOrBlank() && !value.startsWith("ca-app-pub-3940256099942544")) {
                 "Release blocked: configure production $key and verify UMP/Privacy Policy before publishing"
             }
+        }
+        val privacyUrl = providers.gradleProperty("PRIVACY_POLICY_URL").orNull.orEmpty()
+        val controller = providers.gradleProperty("PRIVACY_CONTROLLER_NAME").orNull.orEmpty()
+        val email = providers.gradleProperty("PRIVACY_CONTACT_EMAIL").orNull.orEmpty()
+        check(privacyUrl.startsWith("https://") && !privacyUrl.contains("example.com") && !privacyUrl.endsWith(".pdf", ignoreCase = true)) {
+            "Release blocked: set a public, accessible HTTPS PRIVACY_POLICY_URL (not PDF)"
+        }
+        check(controller.isNotBlank() && email.contains("@") && email.substringAfter("@").contains(".")) {
+            "Release blocked: set real PRIVACY_CONTROLLER_NAME and PRIVACY_CONTACT_EMAIL"
         }
     }
 }

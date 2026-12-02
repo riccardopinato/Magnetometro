@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -84,8 +85,10 @@ class MagnetometerEngine(
         if (now - lastSaveElapsed >= 500) {
             lastSaveElapsed = now
             scope.launch {
-                history.insert(reading, config.proVerifiedCache)
-                mutableRecent.value = history.recent()
+                if (foreground || background) {
+                    history.insert(reading, config.proVerifiedCache)
+                    mutableRecent.value = history.recent()
+                }
             }
         }
         if (background && config.baseline != null && delta >= config.threshold && now - lastAlertElapsed > 30_000) {
@@ -103,6 +106,19 @@ class MagnetometerEngine(
         val average = collected.average().toFloat()
         settings.baseline(average)
         return average
+    }
+
+    /** Stop listening, delete app-owned readings and cached exports. Called before resetting preferences. */
+    suspend fun deleteLocalUserData() {
+        setForegroundEnabled(false)
+        setBackgroundEnabled(false)
+        withContext(Dispatchers.IO) {
+            history.clear()
+            app.cacheDir.listFiles()?.filter { it.name.startsWith("magnetometalli-") && it.name.endsWith(".csv") }
+                ?.forEach { it.delete() }
+        }
+        mutableReading.value = null
+        mutableRecent.value = emptyList()
     }
 
     fun clearHistory() {

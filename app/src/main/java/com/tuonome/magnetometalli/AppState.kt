@@ -24,7 +24,7 @@ class SettingsStore(context: Context) {
     private fun read(): AppSettings = AppSettings(
         language = preferences.getString("app_language", "system") ?: "system",
         theme = preferences.getString("theme_mode", "system") ?: "system",
-        unit = (preferences.getString("app_unit", "utt") ?: "utt").let { if (it == "gauss") "gauss" else "ut" },
+        unit = (preferences.getString("app_unit", "ut") ?: "ut").let { if (it == "gauss") "gauss" else "ut" },
         threshold = preferences.getFloat("alarm_threshold", 15f).coerceIn(2f, 200f),
         baseline = if (preferences.contains("environment_baseline")) preferences.getFloat("environment_baseline", 0f) else null,
         sessionRunning = false,
@@ -80,6 +80,12 @@ class SettingsStore(context: Context) {
         // Only BillingManager may invoke this method after an authoritative Play query.
         preferences.edit().putBoolean("pro_verified_cache", value).apply()
         mutable.value = mutable.value.copy(proVerifiedCache = value)
+    }
+
+    /** Clears only app-owned local settings. Google Play entitlements and Google SDK data live with their providers. */
+    fun resetAllLocalSettings() {
+        preferences.edit().clear().commit()
+        mutable.value = AppSettings()
     }
 
     fun onboardingDone() {
