@@ -48,3 +48,18 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }
+
+// A debug APK can use Google's official test ad IDs. Production must not.
+val verifyProductionConfig = tasks.register("verifyProductionConfig") {
+    doLast {
+        listOf("ADMOB_APP_ID", "ADMOB_BANNER_ID", "ADMOB_REWARDED_ID").forEach { key ->
+            val value = providers.gradleProperty(key).orNull
+            check(!value.isNullOrBlank() && !value.startsWith("ca-app-pub-3940256099942544")) {
+                "Release blocked: configure production $key and verify UMP/Privacy Policy before publishing"
+            }
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(verifyProductionConfig)
+}

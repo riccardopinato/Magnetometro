@@ -22,6 +22,7 @@ class BillingGateway(private val activity: Activity, private val settings: Setti
     private val mutablePrice = MutableStateFlow<String?>(null)
     val price: StateFlow<String?> = mutablePrice
     private var product: ProductDetails? = null
+    private var selectedOfferToken: String? = null
     private var ready = false
 
     private val client = BillingClient.newBuilder(activity)
@@ -62,7 +63,9 @@ class BillingGateway(private val activity: Activity, private val settings: Setti
         client.queryProductDetailsAsync(params) { result, response ->
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {
                 product = response.productDetailsList.firstOrNull { it.productId == PRO_ID }
-                mutablePrice.value = product?.oneTimePurchaseOfferDetails?.formattedPrice
+                val offer = product?.oneTimePurchaseOfferDetailsList?.firstOrNull()
+                selectedOfferToken = offer?.offerToken
+                mutablePrice.value = offer?.formattedPrice
             } else mutableMessage.value = "Pro product unavailable: ${result.debugMessage}"
         }
     }
@@ -77,12 +80,10 @@ class BillingGateway(private val activity: Activity, private val settings: Setti
             mutableMessage.value = "Product details not ready"
             return
         }
+        val option = BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(details)
+        selectedOfferToken?.takeIf { it.isNotBlank() }?.let { option.setOfferToken(it) }
         val params = BillingFlowParams.newBuilder()
-            .setProductDetailsParamsList(listOf(
-                BillingFlowParams.ProductDetailsParams.newBuilder()
-                    .setProductDetails(details)
-                    .build()
-            )).build()
+            .setProductDetailsParamsList(listOf(option.build())).build()
         val result = client.launchBillingFlow(activity, params)
         if (result.responseCode != BillingClient.BillingResponseCode.OK) {
             mutableMessage.value = result.debugMessage

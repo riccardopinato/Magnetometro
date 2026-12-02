@@ -46,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -61,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.max
@@ -109,6 +111,16 @@ class MainActivity : ComponentActivity() {
             val adReady by ads.ready.collectAsState()
             val adMessage by ads.message.collectAsState()
             val backgroundEnabled by graph.engine.monitoring.collectAsState()
+            var adClock by remember { mutableLongStateOf(System.currentTimeMillis()) }
+            LaunchedEffect(configuration.adsFreeUntilMs) {
+                adClock = System.currentTimeMillis()
+                val delayMs = configuration.adsFreeUntilMs - adClock
+                if (delayMs > 0) {
+                    delay(delayMs)
+                    adClock = System.currentTimeMillis()
+                }
+            }
+            val adsSuppressed = configuration.proVerifiedCache || configuration.adsFreeUntilMs > adClock
             val dark = when (configuration.theme) {
                 "dark" -> true
                 "light" -> false
@@ -131,7 +143,7 @@ class MainActivity : ComponentActivity() {
                     bottomBar = {
                         Column {
                             MagnetometerBanner(
-                                visible = !graph.settings.adsSuppressed(),
+                                visible = !adsSuppressed,
                                 allowed = adReady
                             )
                             NavigationBar {
@@ -155,7 +167,8 @@ class MainActivity : ComponentActivity() {
                                 if (enable) requestBackgroundMonitoring() else stopBackgroundMonitoring()
                             },
                             onReward = { ads.reward24Hours() },
-                            adsAllowed = adReady
+                            adsAllowed = adReady,
+                            adsSuppressed = adsSuppressed
                         )
                         1 -> SettingsPanel(
                             padding, configuration, graph.settings,
@@ -220,7 +233,8 @@ private fun HomePanel(
     permissionDenied: Boolean,
     onBackgroundChange: (Boolean) -> Unit,
     onReward: () -> Unit,
-    adsAllowed: Boolean
+    adsAllowed: Boolean,
+    adsSuppressed: Boolean
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -319,7 +333,7 @@ private fun HomePanel(
             }
         }
         if (exportError) Text(stringResource(R.string.export_failed), color = MaterialTheme.colorScheme.error)
-        if (!config.proVerifiedCache && !settings.adsSuppressed() && adsAllowed) {
+        if (!config.proVerifiedCache && !adsSuppressed && adsAllowed) {
             OutlinedButton(onClick = onReward) { Text(stringResource(R.string.rewarded_24h)) }
         }
         Text(stringResource(R.string.sensor_limit), style = MaterialTheme.typography.bodySmall)
