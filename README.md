@@ -37,3 +37,9 @@
 Factory baseline: `riccardopinato/App-Factory-Core` at `44bdca48b0c27ee4692780ff666102dac2221b2b`, Master v27 / Golden Index v31.
 
 This PR has not been merged into `main` until automated and manual acceptance conditions are satisfied.
+
+## Legal / Settings update (2 December 2026)
+
+The Android Settings include an offline Privacy Policy, controller/contact display (when verified), privacy options via UMP when required, confirmed local-data deletion, Android permission settings, developer support, app details, one-time purchase disclosures and legal/SDK notices in six locales.
+
+**An in-app notice does not complete publication compliance.** The final public HTTPS policy and Play Console metadata must be published/verified by the account owner. Production builds now require `PRIVACY_CONTROLLER_NAME`, `PRIVACY_CONTACT_EMAIL`, `PRIVACY_POLICY_URL` in addition to production AdMob identifiers. See [legal release checklist](docs/LEGAL_RELEASE_CHECKLIST.md) and [Data Safety worksheet](docs/PLAY_DATA_SAFETY_WORKSHEET.md).
