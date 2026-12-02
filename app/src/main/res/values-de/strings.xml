@@ -52,4 +52,5 @@
     <string name="buy_pro">Pro kaufen</string>
     <string name="restore">Käufe wiederherstellen</string>
     <string name="play_restriction">Käufe erfordern Google Play und ein eingerichtetes Produkt.</string>
+    <string name="calibration_failed">Referenzmessung fehlgeschlagen. Sensor aktiv lassen und erneut versuchen.</string>
 </resources>

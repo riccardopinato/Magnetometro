@@ -52,4 +52,5 @@
     <string name="buy_pro">Comprar Pro</string>
     <string name="restore">Restaurar compras</string>
     <string name="play_restriction">Las compras necesitan Google Play y un producto configurado.</string>
+    <string name="calibration_failed">Error al medir la referencia. Mantén el sensor activo e inténtalo de nuevo.</string>
 </resources>

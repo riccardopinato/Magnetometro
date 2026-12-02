@@ -52,4 +52,5 @@
     <string name="buy_pro">Acheter Pro</string>
     <string name="restore">Restaurer les achats</string>
     <string name="play_restriction">Achats disponibles seulement via Google Play avec produit configuré.</string>
+    <string name="calibration_failed">Échec de mesure de la référence. Laissez le capteur actif et réessayez.</string>
 </resources>

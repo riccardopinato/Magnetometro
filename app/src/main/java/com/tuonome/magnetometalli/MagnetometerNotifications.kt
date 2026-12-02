@@ -18,6 +18,7 @@ object MagnetometerNotifications {
     const val MONITOR_ID = 101
 
     fun channels(context: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL_MONITOR, "Magnetometer monitoring", NotificationManager.IMPORTANCE_LOW))
         manager.createNotificationChannel(NotificationChannel(CHANNEL_ALERT, "Magnetic field alerts", NotificationManager.IMPORTANCE_HIGH))

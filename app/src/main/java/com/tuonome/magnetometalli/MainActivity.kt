@@ -226,6 +226,7 @@ private fun HomePanel(
     val scope = rememberCoroutineScope()
     var calibrating by remember { mutableStateOf(false) }
     var exportError by remember { mutableStateOf(false) }
+    var calibrationError by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     val units = if (config.unit == "gauss") "G" else "µT"
     fun display(value: Float): String {
@@ -265,12 +266,14 @@ private fun HomePanel(
                 onClick = {
                     calibrating = true
                     scope.launch {
-                        try { engine.measureBaseline() }
+                        try { engine.measureBaseline(); calibrationError = false }
+                        catch (_: Exception) { calibrationError = true }
                         finally { calibrating = false }
                     }
                 }
             ) { Text(stringResource(if (calibrating) R.string.calibrating else R.string.baseline_button)) }
         }
+        if (calibrationError) Text(stringResource(R.string.calibration_failed), color = MaterialTheme.colorScheme.error)
         Text(stringResource(if (config.baseline == null) R.string.baseline_needed else R.string.baseline_ready),
             style = MaterialTheme.typography.bodySmall)
         HorizontalDivider()

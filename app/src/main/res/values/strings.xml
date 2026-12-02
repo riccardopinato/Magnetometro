@@ -52,4 +52,5 @@
     <string name="buy_pro">Buy Pro</string>
     <string name="restore">Restore purchases</string>
     <string name="play_restriction">Purchases require a Google Play distribution and a published in-app product. An unverified purchase is never considered active.</string>
+    <string name="calibration_failed">Baseline measurement failed; keep the sensor running and try again.</string>
 </resources>

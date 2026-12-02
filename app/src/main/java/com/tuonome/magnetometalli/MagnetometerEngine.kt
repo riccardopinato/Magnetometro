@@ -9,10 +9,10 @@ import android.os.SystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -35,6 +35,8 @@ class MagnetometerEngine(
     private val samples = MutableSharedFlow<Float>(extraBufferCapacity = 32)
 
     val available: Boolean get() = sensor != null
+    private val mutableMonitoring = MutableStateFlow(false)
+    val monitoring: StateFlow<Boolean> = mutableMonitoring
     private var foreground = false
     private var background = false
     private var registered = false
@@ -50,6 +52,7 @@ class MagnetometerEngine(
     @Synchronized
     fun setBackgroundEnabled(enabled: Boolean) {
         background = enabled
+        mutableMonitoring.value = enabled
         refreshRegistration()
     }
 
@@ -70,11 +73,11 @@ class MagnetometerEngine(
         val x = event.values[0]
         val y = event.values[1]
         val z = event.values[2]
-        val magnitude = sqrt(x * x + y * y + z * z)
+        val magnitude = MagnetoMath.field(x, y, z)
         if (!magnitude.isFinite()) return
         samples.tryEmit(magnitude)
         val config = settings.state.value
-        val delta = if (config.baseline == null) 0f else abs(magnitude - config.baseline)
+        val delta = MagnetoMath.anomaly(magnitude, config.baseline)
         val reading = Reading(System.currentTimeMillis(), magnitude, delta, event.accuracy)
         mutableReading.value = reading
         val now = SystemClock.elapsedRealtime()
@@ -96,7 +99,7 @@ class MagnetometerEngine(
     suspend fun measureBaseline(): Float {
         if (!available) throw IllegalStateException("Magnetometer unavailable")
         val collected = mutableListOf<Float>()
-        samples.take(20).toList(collected)
+        withTimeout(12_000) { samples.take(20).toList(collected) }
         val average = collected.average().toFloat()
         settings.baseline(average)
         return average

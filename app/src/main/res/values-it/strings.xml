@@ -52,4 +52,5 @@
     <string name="buy_pro">Acquista Pro</string>
     <string name="restore">Ripristina acquisti</string>
     <string name="play_restriction">Gli acquisti richiedono Google Play e un prodotto configurato. Non vengono concessi diritti Pro ad acquisti non verificati.</string>
+    <string name="calibration_failed">Misurazione del riferimento non riuscita. Lascia il sensore attivo e riprova.</string>
 </resources>
