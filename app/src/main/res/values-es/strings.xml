@@ -104,4 +104,7 @@
     <string name="legal_ad_choices_desc">Puedes revisar opciones publicitarias si Google UMP exige esta función.</string>
     <string name="legal_policy_open">Leer privacidad</string>
     <string name="legal_about_open">Aplicación, licencias y compras</string>
+    <string name="legal_delete_success">Datos locales eliminados.</string>
+    <string name="legal_delete_error">No se pudieron borrar todos los datos.</string>
+    <string name="legal_open_failed">Ninguna aplicación puede abrir este enlace.</string>
 </resources>

@@ -3,12 +3,16 @@ package com.tuonome.magnetometalli
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.ActivityNotFoundException
+import android.net.Uri
+import android.widget.Toast
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -109,6 +113,7 @@ class MainActivity : ComponentActivity() {
             val price by billing.price.collectAsState()
             val purchaseMessage by billing.message.collectAsState()
             val adReady by ads.ready.collectAsState()
+            val showPrivacyChoices by ads.privacyOptionsRequired.collectAsState()
             val adMessage by ads.message.collectAsState()
             val backgroundEnabled by graph.engine.monitoring.collectAsState()
             var adClock by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -129,6 +134,13 @@ class MainActivity : ComponentActivity() {
             val scheme = if (dark) darkColorScheme(primary = Orange) else lightColorScheme(primary = Color(0xFFB45100))
             MaterialTheme(colorScheme = scheme) {
                 var tab by rememberSaveable { mutableIntStateOf(0) }
+                var settingsPage by rememberSaveable { mutableStateOf("settings") }
+                var confirmLocalWipe by rememberSaveable { mutableStateOf(false) }
+                var wipingLocalData by remember { mutableStateOf(false) }
+                val mainScope = rememberCoroutineScope()
+                BackHandler(enabled = tab == 1 && settingsPage != "settings") {
+                    settingsPage = "settings"
+                }
                 if (!configuration.onboardingDone) {
                     AlertDialog(
                         onDismissRequest = {},
@@ -143,14 +155,17 @@ class MainActivity : ComponentActivity() {
                     bottomBar = {
                         Column {
                             MagnetometerBanner(
-                                visible = !adsSuppressed,
+                                visible = !adsSuppressed && (tab != 1 || settingsPage == "settings"),
                                 allowed = adReady
                             )
                             NavigationBar {
                                 listOf(R.string.nav_home, R.string.nav_settings, R.string.nav_pro).forEachIndexed { index, res ->
                                     NavigationBarItem(
                                         selected = tab == index,
-                                        onClick = { tab = index },
+                                        onClick = {
+                                            tab = index
+                                            if (index != 1) settingsPage = "settings"
+                                        },
                                         icon = { Text(listOf("◉", "⚙", "★")[index]) },
                                         label = { Text(stringResource(res)) }
                                     )
@@ -170,14 +185,68 @@ class MainActivity : ComponentActivity() {
                             adsAllowed = adReady,
                             adsSuppressed = adsSuppressed
                         )
-                        1 -> SettingsPanel(
-                            padding, configuration, graph.settings,
-                            onLanguage = { lang -> graph.settings.language(lang); recreate() },
-                            onPrivacy = { ads.showPrivacyOptions() }
-                        )
+                        1 -> when (settingsPage) {
+                            "privacy" -> PrivacyInformationScreen(
+                                padding,
+                                onBack = { settingsPage = "settings" },
+                                onPublicPolicy = { openExternalLink(BuildConfig.PRIVACY_POLICY_URL) },
+                                onSupport = { openDeveloperSupport() },
+                                onGooglePrivacy = { openExternalLink("https://policies.google.com/privacy") }
+                            )
+                            "about" -> LegalAboutScreen(
+                                padding,
+                                onBack = { settingsPage = "settings" },
+                                onSupport = { openDeveloperSupport() },
+                                onSource = { openExternalLink("https://github.com/riccardopinato/Magnetometro") },
+                                onPurchaseHelp = { openExternalLink("https://support.google.com/googleplay/answer/2479637") },
+                                onLicenses = { openExternalLink("https://www.apache.org/licenses/LICENSE-2.0") },
+                                onPermissions = { openAndroidAppDetails() }
+                            )
+                            else -> SettingsPanel(
+                                padding, configuration, graph.settings,
+                                onLanguage = { lang -> graph.settings.language(lang); recreate() },
+                                showPrivacyOptions = showPrivacyChoices,
+                                onPrivacyOptions = { ads.showPrivacyOptions() },
+                                onOpenPrivacy = { settingsPage = "privacy" },
+                                onOpenAbout = { settingsPage = "about" },
+                                onPermissions = { openAndroidAppDetails() },
+                                onDeleteLocalData = { confirmLocalWipe = true }
+                            )
+                        }
                         else -> ProPanel(padding, configuration, price, purchaseMessage, adMessage,
                             onBuy = { billing.buy() }, onRestore = { billing.restore() })
                     }
+                }
+                if (confirmLocalWipe) {
+                    AlertDialog(
+                        onDismissRequest = { confirmLocalWipe = false },
+                        title = { Text(stringResource(R.string.legal_delete_local)) },
+                        text = { Text(stringResource(R.string.legal_delete_warning)) },
+                        confirmButton = {
+                            Button(enabled = !wipingLocalData, onClick = {
+                                confirmLocalWipe = false
+                                wipingLocalData = true
+                                stopBackgroundMonitoring()
+                                graph.engine.setForegroundEnabled(false)
+                                graph.engine.setBackgroundEnabled(false)
+                                mainScope.launch {
+                                    try {
+                                        graph.engine.deleteLocalUserData()
+                                        graph.settings.resetAllLocalSettings()
+                                        billing.restore()
+                                        Toast.makeText(this@MainActivity, R.string.legal_delete_success, Toast.LENGTH_LONG).show()
+                                    } catch (_: Exception) {
+                                        Toast.makeText(this@MainActivity, R.string.legal_delete_error, Toast.LENGTH_LONG).show()
+                                    } finally { wipingLocalData = false }
+                                }
+                            }) { Text(stringResource(R.string.legal_delete_confirm)) }
+                        },
+                        dismissButton = {
+                            OutlinedButton(onClick = { confirmLocalWipe = false }) {
+                                Text(stringResource(R.string.cancel))
+                            }
+                        }
+                    )
                 }
             }
         }
@@ -213,6 +282,39 @@ class MainActivity : ComponentActivity() {
 
     private fun stopBackgroundMonitoring() {
         stopService(Intent(this, MagnetometerForegroundService::class.java))
+    }
+
+    private fun openExternalLink(url: String) {
+        if (!url.startsWith("https://")) return
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.legal_open_failed, Toast.LENGTH_LONG).show()
+        } catch (_: SecurityException) {
+            Toast.makeText(this, R.string.legal_open_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun openDeveloperSupport() {
+        val email = BuildConfig.PRIVACY_CONTACT_EMAIL
+        if (email.isBlank()) {
+            openExternalLink("https://github.com/riccardopinato/Magnetometro/issues")
+            return
+        }
+        try {
+            startActivity(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", email, null)))
+        } catch (_: ActivityNotFoundException) {
+            openExternalLink("https://github.com/riccardopinato/Magnetometro/issues")
+        }
+    }
+
+    private fun openAndroidAppDetails() {
+        try {
+            startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:$packageName")))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.legal_open_failed, Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun onDestroy() {
@@ -378,7 +480,12 @@ private fun SettingsPanel(
     settings: AppSettings,
     store: SettingsStore,
     onLanguage: (String) -> Unit,
-    onPrivacy: () -> Unit
+    showPrivacyOptions: Boolean,
+    onPrivacyOptions: () -> Unit,
+    onOpenPrivacy: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onPermissions: () -> Unit,
+    onDeleteLocalData: () -> Unit
 ) {
     Column(
         Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
@@ -411,7 +518,29 @@ private fun SettingsPanel(
         HorizontalDivider()
         Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.privacy_explain))
-        OutlinedButton(onClick = onPrivacy) { Text(stringResource(R.string.privacy_choices)) }
+        OutlinedButton(onClick = onOpenPrivacy, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.legal_policy_open))
+        }
+        if (showPrivacyOptions) {
+            Text(stringResource(R.string.legal_ad_choices_desc), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = onPrivacyOptions, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.privacy_choices))
+            }
+        }
+        HorizontalDivider()
+        Text(stringResource(R.string.legal_local_data_section), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.legal_local_data_description))
+        OutlinedButton(onClick = onDeleteLocalData, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.legal_delete_local))
+        }
+        HorizontalDivider()
+        Text(stringResource(R.string.legal_about), style = MaterialTheme.typography.titleLarge)
+        OutlinedButton(onClick = onOpenAbout, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.legal_about_open))
+        }
+        OutlinedButton(onClick = onPermissions, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.legal_app_permissions))
+        }
         Text(stringResource(R.string.release_notice), style = MaterialTheme.typography.bodySmall)
     }
 }

@@ -15,9 +15,9 @@ android {
         manifestPlaceholders["admobAppId"] = providers.gradleProperty("ADMOB_APP_ID")
             .orElse("ca-app-pub-3940256099942544~3347511713").get()
         buildConfigField("String", "ADMOB_BANNER_ID", "\""+providers.gradleProperty("ADMOB_BANNER_ID").orElse("ca-app-pub-3940256099942544/6300978111").get()+"\"")
-        buildConfigField("String", "PRIVACY_CONTROLLER_NAME", "\\\""+providers.gradleProperty("PRIVACY_CONTROLLER_NAME").orElse("").get()+"\\\"")
-        buildConfigField("String", "PRIVACY_CONTACT_EMAIL", "\\\""+providers.gradleProperty("PRIVACY_CONTACT_EMAIL").orElse("").get()+"\\\"")
-        buildConfigField("String", "PRIVACY_POLICY_URL", "\\\""+providers.gradleProperty("PRIVACY_POLICY_URL").orElse("").get()+"\\\"")
+        buildConfigField("String", "PRIVACY_CONTROLLER_NAME", "\""+providers.gradleProperty("PRIVACY_CONTROLLER_NAME").orElse("").get()+"\"")
+        buildConfigField("String", "PRIVACY_CONTACT_EMAIL", "\""+providers.gradleProperty("PRIVACY_CONTACT_EMAIL").orElse("").get()+"\"")
+        buildConfigField("String", "PRIVACY_POLICY_URL", "\""+providers.gradleProperty("PRIVACY_POLICY_URL").orElse("").get()+"\"")
         buildConfigField("String", "ADMOB_REWARDED_ID", "\""+providers.gradleProperty("ADMOB_REWARDED_ID").orElse("ca-app-pub-3940256099942544/5224354917").get()+"\"")
     }
     buildTypes {
