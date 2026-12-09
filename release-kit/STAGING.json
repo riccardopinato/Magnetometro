@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "record_type": "PLAY_ENROLLMENT_STAGE",
+  "repository": "riccardopinato/Magnetometro",
+  "source_sha": "c6a83694f11d3faac5eb391acb81a5197622cfc1",
+  "status": "SOURCE_NOT_IMPORTED",
+  "application_id": null,
+  "release_kit_version": null,
+  "release_authorized": false,
+  "store_certified": false,
+  "reason": "README soltanto; import Android ZIP in PR non presente sul main",
+  "owner_required": [
+    "Approve product identity and monetization",
+    "Confirm account/legal/trader/tax model before paid publication",
+    "Approve Play release after native code and physical proof"
+  ]
+}
